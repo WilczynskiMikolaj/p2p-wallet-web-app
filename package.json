@@ -10,7 +10,7 @@
     "test": "vitest run",
     "check": "tsc --noEmit",
     "test:browser": "vitest run --config vitest.browser.config.ts",
-    "scan:code": "eslint --max-warnings=0 src scripts vite.config.ts",
+    "scan:code": "eslint --max-warnings=0 src scripts tests vite.config.ts vitest.config.ts vitest.browser.config.ts",
     "scan:deps": "npm audit --audit-level=high",
     "scan:secrets": "secretlint --no-gitignore \"**/*\" \".github/**/*\" \".*\"",
     "stage:prepare": "node scripts/staging.mjs prepare",

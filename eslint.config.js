@@ -3,7 +3,7 @@ import security from "eslint-plugin-security";
 
 export default [
   {
-    files: ["src/**/*.{ts,tsx}", "scripts/**/*.mjs", "vite*.ts"],
+    files: ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}", "scripts/**/*.mjs", "vite*.ts"],
     languageOptions: { parser, parserOptions: { ecmaFeatures: { jsx: true } } },
     plugins: { security },
     rules: {

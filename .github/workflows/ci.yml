@@ -12,13 +12,24 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
-      - name: Skan kodu aplikacji
-        run: npm run scan:code
+      - id: install
+        run: npm ci
+      - name: Przygotowanie raportów
+        run: mkdir -p test-results/security
+      - name: Analiza bezpieczeństwa kodu (ESLint)
+        run: npm run scan:code -- --format json --output-file test-results/security/eslint.json
       - name: Skan sekretów
         run: npm run scan:secrets
-      - name: Skan zależności z lockfile
-        run: npm run scan:deps
+      - name: Skan zależności (npm audit)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run --silent scan:deps -- --json > test-results/security/npm-audit.json
+      - name: Zapis raportów bezpieczeństwa
+        if: ${{ !cancelled() && hashFiles('test-results/security/*.json') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: raporty-bezpieczenstwa
+          path: test-results/security/*.json
+          retention-days: 7
       - run: npm run build
       - name: Testy jednostkowe, integracyjne i RLS
         run: npm test
