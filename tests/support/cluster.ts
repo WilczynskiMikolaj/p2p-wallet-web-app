@@ -64,6 +64,7 @@ export default async function setup(project: TestProject) {
     const admin = cluster.getPgClient("postgres", config.host);
     await admin.connect();
     try {
+      await admin.query("create role anon; create role authenticated");
       await admin.query("create database wallet_template");
     } finally {
       await admin.end();
@@ -72,8 +73,12 @@ export default async function setup(project: TestProject) {
     await template.connect();
     try {
       for (const path of [
+        "./auth.sql",
         "./stage1.sql",
+        "../../supabase/migrations/202611240001_stage1_accounts.sql",
         "../../supabase/migrations/202611250001_stage2_transfers.sql",
+        "../../supabase/migrations/202611300001_stage3_requests_admin.sql",
+        "../../supabase/migrations/202611300002_stage4_limits.sql",
       ]) {
         await template.query(
           await readFile(new URL(path, import.meta.url), "utf8"),

@@ -33,7 +33,14 @@ function healthEndpoint(): Plugin {
     },
 
     configurePreviewServer(server) {
-      server.middlewares.use(handler);
+      // Preview middleware serves /health before Vite's normal static headers.
+      server.middlewares.use((req, res, next) => {
+        if (req.url?.split('?')[0] === '/health') {
+          for (const [name, value] of Object.entries(server.config.preview.headers ?? {}))
+            if (value !== undefined) res.setHeader(name, value);
+        }
+        handler(req, res, next);
+      });
     },
   };
 }

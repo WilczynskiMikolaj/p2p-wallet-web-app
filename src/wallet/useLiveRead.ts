@@ -18,7 +18,7 @@ export function useLiveRead<T>(read: () => Promise<T>) {
           setError("");
         }
       } catch {
-        if (active) setError("Nie udało się odświeżyć danych portfela.");
+        if (active) setError("Nie udało się odświeżyć danych.");
       } finally {
         busy = false;
       }

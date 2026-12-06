@@ -1,12 +1,3 @@
--- Minimalny schemat wejściowy Etapu 1 dla lokalnego klastra testowego.
-create role anon;
-create role authenticated;
-create schema auth;
-create function auth.uid() returns uuid language sql stable as $$
-  select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
-$$;
-grant usage on schema auth to anon, authenticated;
-create table auth.users (id uuid primary key);
 create table public.profiles (
   id uuid primary key references auth.users,
   display_name text not null check (char_length(btrim(display_name)) between 1 and 60),

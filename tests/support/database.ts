@@ -32,13 +32,9 @@ export const dbTest = test.extend<{ db: Database }>({
       const owner = await connect();
       const account = async (balance: number) => {
         const id = randomUUID();
-        await owner.query("insert into auth.users values ($1)", [id]);
-        await owner.query(
-          "insert into public.profiles(id,display_name) values ($1,'Test')",
-          [id],
-        );
+        await owner.query("insert into auth.users(id,raw_user_meta_data) values ($1,$2)", [id,{display_name:"Test"}]);
         const row = await owner.query(
-          "insert into public.wallets(user_id,balance_minor) values ($1,$2) returning id",
+          "update public.wallets set balance_minor=$2 where user_id=$1 returning id",
           [id, balance],
         );
         return { id, wallet: row.rows[0].id as string };

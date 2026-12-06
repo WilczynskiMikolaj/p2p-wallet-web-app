@@ -1,0 +1,33 @@
+name: P2P Wallet CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Skan kodu aplikacji
+        run: npm run scan:code
+      - name: Skan sekretów
+        run: npm run scan:secrets
+      - name: Skan zależności z lockfile
+        run: npm run scan:deps
+      - run: npm run build
+      - name: Testy jednostkowe, integracyjne i RLS
+        run: npm test
+      - run: npx playwright install --with-deps chromium --only-shell
+      - name: Staging HTTPS, pasywny DAST i scenariusz QR w Chromium
+        run: npm run stage:check
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('test-results/dast.json') != ''
+        with:
+          name: raport-dast
+          path: test-results/dast.json
+          retention-days: 3

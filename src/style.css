@@ -364,3 +364,15 @@ td { overflow-wrap: anywhere; }
   .panel { padding: 18px; min-width: 0; }
   .table-scroll table { min-width: 580px; }
 }
+
+.request-list { list-style: none; padding: 0; }
+.request-list li { padding: .8rem 0; border-top: 1px solid #dce3d8; overflow-wrap: anywhere; }
+.request-list small, td small { display: block; color: #53665b; margin-top: .35rem; }
+.qr-panel svg { display: block; margin: 0 auto 1rem; max-width: 100%; height: auto; }
+.qr-panel button { margin-top: 1rem; }
+.row-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.row-actions button { padding: .5rem .75rem; }
+.content > .panel + .panel { margin-top: 1rem; }
+.panel h2, .panel p { overflow-wrap: anywhere; }
+
+.demo-film { width: 100%; max-width: 960px; }

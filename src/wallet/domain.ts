@@ -20,6 +20,16 @@ export function formatAmount(minor: number): string {
   return wholeZlotys.format(value / 100n) + "," + fraction + " zł";
 }
 
+export function paymentRequestFields(amountText: string, rawTitle: string) {
+  const amount = parseAmount(amountText);
+  const title = rawTitle.trim();
+  if (amount === null || amount > 100_000_000)
+    throw new Error("Podaj kwotę od 0,01 do 1 000 000,00 zł.");
+  if (!title || Array.from(title).length > 140 || /[\u0000-\u001f\u007f]/u.test(title))
+    throw new Error("Tytuł musi mieć od 1 do 140 znaków i mieścić się w jednym wierszu.");
+  return { amount, title };
+}
+
 export type Transfer = {
   recipient: string;
   amountMinor: number;

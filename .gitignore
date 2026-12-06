@@ -13,3 +13,5 @@ npm-debug.log
 /test-results
 /.vitest
 /supabase/.temp
+
+.env.*

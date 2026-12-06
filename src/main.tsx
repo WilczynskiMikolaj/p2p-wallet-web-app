@@ -14,10 +14,14 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth";
-import { configured, supabase } from "./client";
+import { configured, stageSetup, supabase } from "./client";
 import { isAdmin, safeNext, validateSignup } from "./policy";
 import type { Account } from "./wallet/Views";
+import { StageSetup } from "./StageSetup";
 import "./style.css";
+const PayPage = lazy(async () => ({ default: (await import("./wallet/Requests")).PayPage }));
+const RequestsPage = lazy(async () => ({ default: (await import("./wallet/Requests")).RequestsPage }));
+const AdminPage = lazy(() => import("./wallet/Admin"));
 
 const Overview = lazy(async () => ({ default: (await import("./wallet/Views")).Overview }));
 const History = lazy(async () => ({ default: (await import("./wallet/Views")).History }));
@@ -106,7 +110,7 @@ function AuthForm({ register = false }: { register?: boolean }) {
             password,
             options: {
               data: { display_name: name },
-              emailRedirectTo: window.location.origin + "/auth/callback",
+              emailRedirectTo: window.location.origin + "/auth/callback?next=" + encodeURIComponent(next),
             },
           })
         : await supabase.auth.signInWithPassword({ email, password });
@@ -133,6 +137,7 @@ function AuthForm({ register = false }: { register?: boolean }) {
       </Link>
       <span className="eyebrow">TWOJE WSPÓLNE KONTO</span>
       <h1>{register ? "Zacznijmy." : "Dobrze Cię widzieć."}</h1>
+      {!configured && <p className="notice" role="alert">{stageSetup ? <Link to="/staging">Podłącz testowy Supabase, aby zalogować się w tej karcie.</Link> : "Uzupełnij adres Supabase i klucz publiczny w .env.local, a następnie uruchom aplikację ponownie."}</p>}
       <form onSubmit={submit}>
         {register && (
           <label>
@@ -140,7 +145,6 @@ function AuthForm({ register = false }: { register?: boolean }) {
             <input
               name="name"
               required
-              maxLength={60}
               autoComplete="nickname"
             />
           </label>
@@ -183,7 +187,7 @@ function AuthForm({ register = false }: { register?: boolean }) {
         </button>
       </form>
       <p>
-        <Link to={register ? "/login" : "/register"}>
+        <Link to={(register ? "/login" : "/register") + "?next=" + encodeURIComponent(next)}>
           {register
             ? "Masz konto? Zaloguj się"
             : "Nie masz konta? Zarejestruj się"}
@@ -347,24 +351,10 @@ function Profile() {
 }
 
 
-function Later({ title }: { title: string;}) {
-  return (
-    <>
-      <h1>{title}</h1>
-      <section className="panel">
-        <h2>Tu pojawią się kolejne funkcje.</h2>
-        <Link to="/app">Wróć do przeglądu →</Link>
-      </section>
-    </>
-  );
-}
-
-
-
 function Admin() {
   const a = useOutletContext<Account>();
   return isAdmin(a.role) ? (
-    <Later title="Administracja"/>
+    <AdminPage />
   ) : (
     <>
       <h1>Brak uprawnień</h1>
@@ -376,11 +366,13 @@ function Admin() {
 
 
 function Callback() {
+  const [params] = useSearchParams();
+  const next = safeNext(params.get("next"));
   const { ready, session } = useAuth();
   return !ready ? (
     <p>Potwierdzanie sesji…</p>
   ) : session ? (
-    <Navigate replace to="/app" />
+    <Navigate replace to={next} />
   ) : (
     <main className="auth">
       <h1>Potwierdzenie konta</h1>
@@ -388,7 +380,7 @@ function Callback() {
         Jeżeli adres został potwierdzony, możesz się zalogować. Link otwarty w
         innej przeglądarce może wymagać ponownego logowania.
       </p>
-      <Link to="/login">Przejdź do logowania</Link>
+      <Link to={"/login?next=" + encodeURIComponent(next)}>Przejdź do logowania</Link>
     </main>
   );
 }
@@ -399,20 +391,19 @@ function App() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
+      {stageSetup && <Route path="/staging" element={<StageSetup />} />}
       <Route path="/login" element={<AuthForm />} />
       <Route path="/register" element={<AuthForm register />} />
       <Route path="/auth/callback" element={<Callback />} />
       <Route element={<Guard />}>
-        <Route path="/app" element={<Shell />}>
-          <Route index element={<Overview />} />
-          <Route path="profile" element={<Profile />} />
-          <Route path="transfers" element={<TransferPage />} />
-          <Route path="history" element={<History />} />
-          <Route
-            path="requests"
-            element={<Later title="Prośby o płatność"/>}
-          />
-          <Route path="admin" element={<Admin />} />
+        <Route element={<Shell />}>
+          <Route path="/pay/:id" element={<PayPage />} />
+          <Route path="/app" element={<Overview />} />
+          <Route path="/app/profile" element={<Profile />} />
+          <Route path="/app/transfers" element={<TransferPage />} />
+          <Route path="/app/history" element={<History />} />
+          <Route path="/app/requests" element={<RequestsPage />} />
+          <Route path="/app/admin" element={<Admin />} />
         </Route>
       </Route>
       <Route
