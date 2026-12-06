@@ -104,3 +104,16 @@ Projekt korzysta z **GitHub Actions**. Konfiguracja znajduje się w pliku **`.gi
 | 4. Sprawdzenie aplikacji przez HTTPS | Instaluje Chromium i wykonuje `npm run stage:check`. Skrypt uruchamia lokalny serwer testowy HTTPS na maszynie CI, wykonuje pasywny skan bezpieczeństwa działającej aplikacji (DAST) i sprawdza płatność przez QR w przeglądarce. |
 
 Wynik widać w zakładce **Actions → P2P Wallet CI** oraz przy pull requeście. Jeśli krok zakończy się błędem, jego log pokazuje polecenie i komunikat błędu. Jeśli powstał plik `test-results/dast.json`, GitHub Actions udostępnia go w podsumowaniu uruchomienia jako **raport-dast** przez 3 dni, również gdy późniejszy test zakończy się błędem.
+
+## Kontrola bezpieczeństwa
+
+Po instalacji zależności (`npm ci`) wykonaj w głównym katalogu projektu:
+
+```bash
+npm run scan:code
+npm run scan:deps
+```
+
+- **Linter bezpieczeństwa.** ESLint z wtyczką `eslint-plugin-security` i parserem TypeScript sprawdza kod aplikacji w `src/`, testy w `tests/`, skrypty JavaScript w `scripts/` oraz konfiguracje Vite i Vitest. Reguły w `eslint.config.js` wykrywają m.in. dynamiczne wyrażenia regularne, użycie `eval` oraz bezpośredni zapis do `innerHTML`. Błąd lub ostrzeżenie powoduje niepowodzenie kroku.
+- **Analiza zależności (SCA).** `npm audit` sprawdza wersje bezpośrednich i przechodnich zależności aplikacji oraz narzędzi deweloperskich z `package-lock.json` na podstawie komunikatów bezpieczeństwa rejestru npm. Wymaga dostępu do rejestru. Raport obejmuje wszystkie zgłoszone poziomy ryzyka, a próg zatrzymania CI to `high` lub `critical`.
+- **Uruchomienie w CI.** GitHub Actions wykonuje obie analizy po `npm ci` przy każdym `push` oraz przy otwarciu, ponownym otwarciu lub aktualizacji kodu pull requestu. Konfiguracja znajduje się w `.github/workflows/ci.yml`. SCA wykonuje się także po błędzie lintera. Raporty JSON można pobrać przez 7 dni z podsumowania uruchomienia jako artefakt **raporty-bezpieczenstwa**.
